@@ -131,3 +131,11 @@ def test_full_evidence_10000_cases_and_50_choices():
     )
     assert report.missed_regressions == ["case9998", "case9999"]
     assert report.metrics["missed_regression_rate"]["value"] == 1
+
+
+def test_full_suite_declaration_cannot_hide_unselected_tests():
+    baseline, full = runs()
+    full["session"]["collection"]["selected"] = ["A", "B"]
+    report = evaluate(selected_tests=["A"], full_results=full, baseline=baseline)
+    assert report.status == "INSUFFICIENT_EVIDENCE"
+    assert report.metrics["missed_regression_rate"]["value"] is None

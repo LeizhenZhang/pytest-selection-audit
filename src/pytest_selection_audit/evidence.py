@@ -33,10 +33,21 @@ class Run:
             and "selected" in collection
             and not collection.get("errors")
             and all(
-                any(event["phase"] == "teardown" for event in self.by_node.get(nodeid, []))
+                self._ended(nodeid)
                 for nodeid in collection["selected"]
                 if nodeid not in collection.get("deselected", [])
             )
+        )
+
+    def _ended(self, nodeid):
+        attempts = defaultdict(dict)
+        for event in self.by_node.get(nodeid, []):
+            if event["phase"] in {"setup", "call", "teardown"}:
+                attempts[event["attempt"]][event["phase"]] = event["outcome"]
+        return bool(attempts) and all(
+            {"setup", "teardown"} <= phases.keys()
+            and ("call" in phases or phases["setup"] in {"failed", "skipped", "xfail", "rerun"})
+            for phases in attempts.values()
         )
 
     @property
@@ -86,6 +97,8 @@ def load_run(value) -> Run:
         or not isinstance(events, list)
     ):
         raise RunFormatError("Missing session run_id or event list")
+    if any(key in session and type(session[key]) is not bool for key in ("finished", "full_suite")):
+        raise RunFormatError("Session completion and full-suite flags must be booleans")
     collection = session.get("collection", {})
     if not isinstance(collection, dict) or any(
         not isinstance(collection.get(name, []), list)
@@ -105,7 +118,7 @@ def load_run(value) -> Run:
         for k, v in session.get("file_hashes", {}).items()
     ):
         raise RunFormatError("File hashes must map paths to text digests")
-    seen, latest = set(), {}
+    seen, latest, phase_order = set(), {}, {}
     for event in events:
         if (
             not isinstance(event, dict)
@@ -139,6 +152,11 @@ def load_run(value) -> Run:
                 or event["attempt"] < latest.get(event["nodeid"], 0)
             ):
                 raise RunFormatError("Duplicate or out-of-order attempt evidence")
+            attempt_key = (event["nodeid"], event["attempt"])
+            rank = {"setup": 0, "call": 1, "teardown": 2}[event["phase"]]
+            if rank <= phase_order.get(attempt_key, -1):
+                raise RunFormatError("Test phases are out of order")
+            phase_order[attempt_key] = rank
             seen.add(key)
             latest[event["nodeid"]] = event["attempt"]
     return Run(session, events)

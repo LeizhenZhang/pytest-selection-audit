@@ -3,8 +3,8 @@
 Python 3.12 was used for this release. Ruff checks passed. The full project suite completed with the following actual summary.
 
 ```text
-......                                                                   [100%]
-6 passed in 0.68s
+.......                                                                  [100%]
+7 passed in 0.86s
 ```
 
 Wheel and source metadata passed twine checks. A clean environment outside this repository installed the wheel. Its import path was confirmed within that environment. The following example files passed: selection.py. Exact outputs are in tmp/wheel-acceptance.json.

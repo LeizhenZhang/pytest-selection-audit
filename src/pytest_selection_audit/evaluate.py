@@ -95,10 +95,16 @@ def evaluate(*, selected_tests, full_results, baseline, selected_results=None) -
     if (
         not old.complete
         or not full.complete
-        or not old.session.get("full_suite")
-        or not full.session.get("full_suite")
+        or old.session.get("full_suite") is not True
+        or full.session.get("full_suite") is not True
     ):
         issues.append("Complete full-suite declarations and phase evidence are missing")
+    for run in (old, full):
+        collection = run.session.get("collection", {})
+        if set(collection.get("selected", [])) != set(
+            collection.get("collected", [])
+        ) or collection.get("deselected"):
+            issues.append("A declared full suite contains unselected tests")
     if old.nodeids != full.nodeids:
         issues.append("Baseline and full-suite collections differ")
     if (
