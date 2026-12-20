@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pytest-selection-audit"
+dynamic = ["version"]
+description = "Audit offline test selections against complete baseline and full-suite evidence"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "Leizhen Zhang"}]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "build", "twine", "ruff"]
+
+[tool.hatch.version]
+path = "src/pytest_selection_audit/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pytest_selection_audit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
