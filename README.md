@@ -17,4 +17,6 @@ Execution savings uses sums of recorded phase durations under stable independent
 
 Run `python examples/selection.py` for a self-contained example. The tests include a complete 10,000-case cohort, partial evidence, context mismatch, missing durations, pre-existing failures and empty selections. Validation covers local synthetic evidence on Python 3.12; other producers must implement the documented schema.
 
-Local development release. Licensed under the MIT License. See [LICENSE](LICENSE). No remote publication has occurred.
+Local development release. Licensed under the MIT License. See [LICENSE](LICENSE). PyPI publication is pending.
+
+Source: https://github.com/LeizhenZhang/pytest-selection-audit
