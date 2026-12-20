@@ -1,0 +1,50 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      TMPDIR: ${{ github.workspace }}/tmp
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      RAYON_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Prepare temporary directory
+        run: mkdir -p tmp
+      - name: Install development dependencies
+        run: python -m pip install -e '.[dev]'
+      - name: Check Python sources
+        run: |
+          ruff check src tests examples
+          ruff format --check src tests examples
+      - name: Run tests
+        run: python -m pytest -q
+      - name: Build and check distributions
+        run: |
+          python -m build
+          python -m twine check dist/*
+      - name: Verify the installed wheel outside the source tree
+        env:
+          WHEEL_ENV: ${{ runner.temp }}/pytest-selection-audit-wheel
+        run: |
+          python -m venv "$WHEEL_ENV"
+          "$WHEEL_ENV/bin/python" -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$WHEEL_ENV/bin/python" -I -c 'import sys, pytest_selection_audit; from pathlib import Path; assert Path(pytest_selection_audit.__file__).is_relative_to(Path(sys.prefix)); print(pytest_selection_audit.__file__)'
+          "$WHEEL_ENV/bin/python" -I "$GITHUB_WORKSPACE/examples/selection.py"

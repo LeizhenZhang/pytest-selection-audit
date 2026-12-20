@@ -7,6 +7,8 @@ name = "pytest-selection-audit"
 dynamic = ["version"]
 description = "Audit offline test selections against complete baseline and full-suite evidence"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{name = "Leizhen Zhang"}]
 dependencies = []
@@ -26,3 +28,7 @@ testpaths = ["tests"]
 [tool.ruff]
 target-version = "py310"
 line-length = 100
+
+[project.urls]
+Source = "https://github.com/LeizhenZhang/pytest-selection-audit"
+Issues = "https://github.com/LeizhenZhang/pytest-selection-audit/issues"
