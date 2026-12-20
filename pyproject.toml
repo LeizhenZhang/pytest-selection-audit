@@ -32,3 +32,5 @@ line-length = 100
 [project.urls]
 Source = "https://github.com/LeizhenZhang/pytest-selection-audit"
 Issues = "https://github.com/LeizhenZhang/pytest-selection-audit/issues"
+Documentation = "https://leizhenzhang.github.io/pytest-selection-audit/"
+Changelog = "https://github.com/LeizhenZhang/pytest-selection-audit/blob/main/CHANGELOG.md"

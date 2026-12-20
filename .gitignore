@@ -9,3 +9,7 @@ tmp/
 .hypothesis/
 .ruff_cache/
 *.egg-info/
+
+site/
+
+.cache/

@@ -1,22 +1,112 @@
 # pytest-selection-audit
 
-Measure what a proposed test selection misses against complete baseline and changed-revision test evidence. This offline auditor does not choose tests or execute a suite.
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/LeizhenZhang/pytest-selection-audit/main/docs/assets/banner-mobile.svg">
+  <img src="https://raw.githubusercontent.com/LeizhenZhang/pytest-selection-audit/main/docs/assets/banner.svg" alt="pytest-selection-audit: Measure the regressions a selection missed.">
+</picture>
+
+[![Documentation Status](https://github.com/LeizhenZhang/pytest-selection-audit/actions/workflows/docs.yml/badge.svg)](https://leizhenzhang.github.io/pytest-selection-audit/) [![Tests](https://github.com/LeizhenZhang/pytest-selection-audit/actions/workflows/test.yml/badge.svg)](https://github.com/LeizhenZhang/pytest-selection-audit/actions/workflows/test.yml) [![PyPI version](https://img.shields.io/pypi/v/pytest-selection-audit?color=0f766e)](https://pypi.org/project/pytest-selection-audit/) [![Python requirement](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB?logo=python&logoColor=white)](https://github.com/LeizhenZhang/pytest-selection-audit/blob/main/pyproject.toml) [![License](https://img.shields.io/github/license/LeizhenZhang/pytest-selection-audit)](https://github.com/LeizhenZhang/pytest-selection-audit/blob/main/LICENSE)
+
+[![Release History](https://img.shields.io/badge/%E2%9C%8D%EF%B8%8F_Release_History%21--None.svg?style=social&logo=github)](https://github.com/LeizhenZhang/pytest-selection-audit/releases) [![GitHub stars](https://img.shields.io/github/stars/LeizhenZhang/pytest-selection-audit?style=social)](https://github.com/LeizhenZhang/pytest-selection-audit/stargazers)
+
+[Documentation](https://leizhenzhang.github.io/pytest-selection-audit/) · [Quick start](#quick-start) · [User guide](https://leizhenzhang.github.io/pytest-selection-audit/guide/) · [API reference](https://leizhenzhang.github.io/pytest-selection-audit/reference/) · [Examples](https://leizhenzhang.github.io/pytest-selection-audit/examples/) · [Release history](https://github.com/LeizhenZhang/pytest-selection-audit/releases)
+
+Audit offline test selections against complete baseline and full-suite evidence.
+
+## What it does
+
+- Require complete baseline and full-suite evidence.
+- Report recall, missed regressions and selection precision.
+- Separate estimated test work from measured wall time.
+
+## Install
+
+```sh
+python -m pip install pytest-selection-audit==0.1.0
+```
+
+Python >=3.10 is declared by the package metadata. See [validation](https://leizhenzhang.github.io/pytest-selection-audit/validation/) for the interpreters and integrations actually tested.
+
+## Quick start
 
 ```python
 from pytest_selection_audit import evaluate
-report = evaluate(selected_tests=["tests/test_api.py::test_save"],
-                  baseline="baseline.json", full_results="full.json")
+
+
+def run(states, revision):
+    return {
+        "format": "pytest-runproof/v1",
+        "session": {
+            "run_id": revision,
+            "revision": revision,
+            "baseline_revision": "base",
+            "environment": "example",
+            "finished": True,
+            "full_suite": True,
+            "collection": {
+                "collected": list(states),
+                "selected": list(states),
+                "deselected": [],
+                "errors": [],
+            },
+        },
+        "events": [
+            {
+                "run_id": revision,
+                "nodeid": node,
+                "attempt": 1,
+                "phase": phase,
+                "outcome": outcome if phase == "call" else "passed",
+                "duration": 0.1,
+                "reason": None,
+            }
+            for node, outcome in states.items()
+            for phase in ("setup", "call", "teardown")
+        ],
+    }
+
+
+report = evaluate(
+    selected_tests=["A", "B"],
+    baseline=run(dict.fromkeys("ABCD", "passed"), "base"),
+    full_results=run({"A": "failed", "B": "passed", "C": "failed", "D": "passed"}, "head"),
+)
+assert report.missed_regressions == ["C"]
+assert report.metrics["regression_detection_recall"]["value"] == 0.5
 print(report.to_json())
 ```
 
-Inputs use the `pytest-runproof/v1` JSON format documented in the sibling pytest-runproof project. Both baseline and full run must declare `full_suite: true`, complete collection, environment identity, revision, and setup/call/teardown observations. The full run's `baseline_revision` must identify the baseline. `selected_tests` accepts an iterable of node IDs or a mapping with `nodeids`, `revision`, and `environment`. `selected_results` optionally supplies an actual partial run in the same format. No runtime dependency on the other unpublished project is needed.
+An executable version is available in `examples/selection.py`.
 
-For baseline A/B/C/D passing, changed A/C failing, and selection A/B, recall and missed-regression rate are each 1/2; selection precision is 1/2. Pre-existing failures remain separate. Missing full-suite evidence cannot establish a missed-regression rate: 50 passing tests cannot prove a 10,000-test suite. Missing inputs and zero denominators produce JSON null, with numerator/denominator retained. Skips, xfails and otherwise incomparable tests are explicitly listed.
+## How it works
 
-Execution savings uses sums of recorded phase durations under stable independent-test assumptions. Measured wall time is reported separately; no parallel speedup is inferred. False-confidence rate is a one-run numerator/denominator only when an actual, complete, all-passing selected run is supplied and matches the full-run outcomes/context. Aggregation across runs must add numerators and denominators, not average ratios. Flaky/order-dependent behavior invalidates the comparison; it is not predicted away.
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/LeizhenZhang/pytest-selection-audit/main/docs/assets/workflow-mobile.svg">
+  <img src="https://raw.githubusercontent.com/LeizhenZhang/pytest-selection-audit/main/docs/assets/workflow.svg" alt="pytest-selection-audit workflow">
+</picture>
 
-Run `python examples/selection.py` for a self-contained example. The tests include a complete 10,000-case cohort, partial evidence, context mismatch, missing durations, pre-existing failures and empty selections. Validation covers local synthetic evidence on Python 3.12; other producers must implement the documented schema.
+## Documentation
 
-Local development release. Licensed under the MIT License. See [LICENSE](LICENSE). PyPI publication is pending.
+| Start here | What you will find |
+|---|---|
+| [Getting started](https://leizhenzhang.github.io/pytest-selection-audit/getting-started/) | Installation, first run and environment requirements |
+| [User guide](https://leizhenzhang.github.io/pytest-selection-audit/guide/) | Project-specific behavior, options and supported inputs |
+| [API and CLI reference](https://leizhenzhang.github.io/pytest-selection-audit/reference/) | Source-derived interfaces and command entry points |
+| [Examples](https://leizhenzhang.github.io/pytest-selection-audit/examples/) | Runnable examples and configuration recipes |
+| [Validation and limits](https://leizhenzhang.github.io/pytest-selection-audit/validation/) | Actual checks and compatibility boundaries |
+| [Troubleshooting](https://leizhenzhang.github.io/pytest-selection-audit/troubleshooting/) | Common failure states and what to inspect |
+| [Release history](https://github.com/LeizhenZhang/pytest-selection-audit/blob/main/CHANGELOG.md) | Published version history and unreleased changes |
 
-Source: https://github.com/LeizhenZhang/pytest-selection-audit
+## Release status
+
+Current PyPI release: **0.1.0**. Install from PyPI with the command above.
+
+Documentation follows the current `main` branch. Version-tagged source is available from [GitHub Releases](https://github.com/LeizhenZhang/pytest-selection-audit/releases).
+
+## Contributing
+
+See [CONTRIBUTING.md](https://github.com/LeizhenZhang/pytest-selection-audit/blob/main/CONTRIBUTING.md) for local checks, documentation builds and issue guidance.
+
+## License
+
+[MIT License](https://github.com/LeizhenZhang/pytest-selection-audit/blob/main/LICENSE). Copyright (c) 2026 Leizhen Zhang.
